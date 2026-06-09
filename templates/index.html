@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IoT Cloud Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f5f7fb; color: #172033; }
+    main { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .card { background: #fff; border: 1px solid #d9e0ea; border-radius: 8px; padding: 16px; }
+    .label { color: #657188; font-size: 13px; }
+    .value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .on { color: #118a45; }
+    .off { color: #9aa4b2; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    button { border: 0; border-radius: 6px; padding: 12px 16px; background: #2454d6; color: white; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #2b3342; }
+    pre { background: #111827; color: #d1fae5; border-radius: 8px; padding: 14px; overflow: auto; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>IoT Cloud Dashboard</h1>
+  <section class="grid">
+    <div class="card"><div class="label">Light</div><div id="light" class="value">...</div></div>
+    <div class="card"><div class="label">Door</div><div id="door" class="value">...</div></div>
+    <div class="card"><div class="label">Auto Mode</div><div id="auto" class="value">...</div></div>
+    <div class="card"><div class="label">Last Seen</div><div id="seen" class="value">...</div></div>
+  </section>
+
+  <div class="buttons">
+    <button onclick="sendCommand('l')">Toggle Light</button>
+    <button onclick="sendCommand('d')">Open Door</button>
+    <button onclick="sendCommand('a')" class="secondary">Toggle Auto</button>
+    <button onclick="sendCommand('s')" class="secondary">Get Status</button>
+  </div>
+
+  <pre id="raw">Waiting for device...</pre>
+</main>
+
+<script>
+async function refreshStatus() {
+  const res = await fetch('/api/status');
+  const data = await res.json();
+  setValue('light', data.light ? 'ON' : 'OFF', data.light);
+  setValue('door', data.door ? 'OPEN' : 'CLOSED', data.door);
+  setValue('auto', data.auto ? 'ON' : 'OFF', data.auto);
+  document.getElementById('seen').textContent = data.age === null ? 'never' : `${data.age}s`;
+  document.getElementById('raw').textContent = data.raw;
+}
+
+function setValue(id, text, active) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = `value ${active ? 'on' : 'off'}`;
+}
+
+async function sendCommand(cmd) {
+  const body = new URLSearchParams({cmd});
+  await fetch('/api/command', {method: 'POST', body});
+  setTimeout(refreshStatus, 500);
+}
+
+setInterval(refreshStatus, 1000);
+refreshStatus();
+</script>
+</body>
+</html>
